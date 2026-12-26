@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1420">
+<title>足球胜平负预测模型</title>
+<style>
+:root{--bg:#0f1420;--card:#1a2133;--line:#2a3450;--txt:#e6e9f0;--sub:#9aa4bf;--acc:#4f8cff;--ok:#25c26e;--no:#ff5d5d;--warn:#ffb547;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;padding:0 0 60px}
+header{padding:22px 16px 14px;text-align:center;background:linear-gradient(180deg,#161d2e,#0f1420);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;font-weight:700}
+.tabs{display:flex;position:sticky;top:0;z-index:9;background:#0f1420;border-bottom:1px solid var(--line)}
+.tab{flex:1;text-align:center;padding:12px 4px;font-size:14px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--acc);border-color:var(--acc);font-weight:700}
+.wrap{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{font-size:14px;margin-bottom:10px;color:var(--acc)}
+.view{display:none}.view.on{display:block}
+select,button,input[type=number],input[type=text],input[type=date],textarea{background:#232c44;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+button{background:var(--acc);color:#fff;border:none;font-weight:600;cursor:pointer}
+button.sec{background:#232c44;color:var(--txt);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.vs{color:var(--sub);font-size:13px;padding:0 2px}
+.res{border-top:1px dashed var(--line);margin-top:12px;padding-top:12px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #232c44;font-size:13px;gap:10px}
+.kv:last-child{border:none}
+.tag{display:inline-block;padding:2px 9px;border-radius:6px;font-size:12px;font-weight:700}
+.ok{background:rgba(37,194,110,.15);color:var(--ok)}
+.no{background:rgba(255,93,93,.15);color:var(--no)}
+.warn{background:rgba(255,181,71,.15);color:var(--warn)}
+.bar{height:9px;border-radius:5px;background:#232c44;overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 5px;text-align:center;border-bottom:1px solid #232c44}
+th{color:var(--sub);font-weight:600;position:sticky;top:44px;background:var(--card)}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.small{font-size:12px;color:var(--sub)}
+.inj-wrap,.params,.sched-wrap{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#151b2a}
+.inj-title{font-size:12px;color:var(--sub);margin-bottom:8px}
+.inj-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inj-col{background:#121726;border-radius:8px;padding:8px}
+.inj-team{font-size:12px;font-weight:700;color:var(--acc);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inj-head{display:flex;gap:6px;font-size:10px;color:var(--sub);margin-bottom:4px}
+.inj-head span:first-child{flex:1;text-align:left}
+.inj-head span{width:44px;text-align:center}
+.inj-row,.sched-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px}
+.inj-row label,.sched-row label{flex:1;color:var(--sub)}
+.inj-row input{width:44px;padding:4px;font-size:12px;text-align:center}
+.sched-row input{width:56px;padding:4px;font-size:12px;text-align:center}
+.sched-row select{flex:1;padding:4px;font-size:12px}
+.params .row{margin-bottom:6px}
+.params label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}
+.params input[type=number]{width:68px;padding:4px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:#121726;border-radius:8px;padding:8px;text-align:center}
+.stat .v{font-size:18px;font-weight:800}
+.stat .k{font-size:10px;color:var(--sub)}
+.bt-table{overflow-x:auto}
+.bt-table select{padding:3px 4px;font-size:11px}
+#bt-io{width:100%;height:90px;font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;margin-bottom:8px}
+.goal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.goal-cell{background:#121726;border-radius:8px;padding:6px 4px;text-align:center}
+.goal-cell .g{font-size:14px;font-weight:800;color:var(--txt)}
+.goal-cell .k{font-size:10px;color:var(--sub)}
+details summary{cursor:pointer;font-size:13px;color:var(--acc);font-weight:700}
+#m_list .kv{font-size:11px;padding:4px 0;align-items:center}
+input:disabled{opacity:.45;cursor:not-allowed}
+.field-disabled{position:relative}
+</style>
+</head>
+<body>
+<header><h1>⚽ 足球胜平负预测模型</h1></header>
+<div class="tabs">
+<div class="tab on" data-v="calc">🎯 预测器</div>
+<div class="tab" data-v="bt">📈 回测</div>
+</div>
+<div class="wrap">
+
+<div class="view on" id="calc">
+<div class="card">
+<h3>单场预测</h3>
+<div class="row">
+<select id="lg"></select>
+<select id="home"></select>
+<span class="vs">VS</span>
+<select id="away"></select>
+</div>
+
+<div class="inj-wrap">
+<div class="inj-title">伤停修正（可选 · 全留 0 = 不修正；存疑按 50%）</div>
+<div class="inj-cols">
+  <div class="inj-col">
+    <div class="inj-team" id="injHomeLabel">主队</div>
+    <div class="inj-head"><span>类别</span><span>缺阵</span><span>存疑</span></div>
+    <div class="inj-row"><label>核心攻击手</label><input type="number" min="0" max="5" value="0" id="h_f_out"><input type="number" min="0" max="5" value="0" id="h_f_dub"></div>
+    <div class="inj-row"><label>主力中场</label><input type="number" min="0" max="5" value="0" id="h_m_out"><input type="number" min="0" max="5" value="0" id="h_m_dub"></div>
+    <div class="inj-row"><label>主力后卫/门将</label><input type="number" min="0" max="5" value="0" id="h_d_out"><input type="number" min="0" max="5" value="0" id="h_d_dub"></div>
+    <div class="inj-row"><label>轮换球员</label><input type="number" min="0" max="5" value="0" id="h_r_out"><input type="number" min="0" max="5" value="0" id="h_r_dub"></div>
+  </div>
+  <div class="inj-col">
+    <div class="inj-team" id="injAwayLabel">客队</div>
+    <div class="inj-head"><span>类别</span><span>缺阵</span><span>存疑</span></div>
+    <div class="inj-row"><label>核心攻击手</label><input type="number" min="0" max="5" value="0" id="a_f_out"><input type="number" min="0" max="5" value="0" id="a_f_dub"></div>
+    <div class="inj-row"><label>主力中场</label><input type="number" min="0" max="5" value="0" id="a_m_out"><input type="number" min="0" max="5" value="0" id="a_m_dub"></div>
+    <div class="inj-row"><label>主力后卫/门将</label><input type="number" min="0" max="5" value="0" id="a_d_out"><input type="number" min="0" max="5" value="0" id="a_d_dub"></div>
+    <div class="inj-row"><label>轮换球员</label><input type="number" min="0" max="5" value="0" id="a_r_out"><input type="number" min="0" max="5" value="0" id="a_r_dub"></div>
+  </div>
+</div>
+</div>
+
+<div class="sched-wrap">
+<div class="inj-title">赛程 / 休息 / 欧战疲劳（可选 · 默认 7天休 / 近14天2场 / 无欧战）</div>
+<div class="inj-cols">
+  <div class="inj-col">
+    <div class="inj-team">主队环境</div>
+    <div class="sched-row"><label>休息天数</label><input type="number" id="h_rest" min="1" max="30" value="7"></div>
+    <div class="sched-row"><label>近14天场次</label><input type="number" id="h_m14" min="0" max="8" value="2"></div>
+    <div class="sched-row"><label>欧战</label>
+      <select id="h_euro"><option value="0">无/正常</option><option value="1">周中欧战</option><option value="2">欧战远征/连轴</option><option value="3">连续双赛重疲</option></select>
+    </div>
+  </div>
+  <div class="inj-col">
+    <div class="inj-team">客队环境</div>
+    <div class="sched-row"><label>休息天数</label><input type="number" id="a_rest" min="1" max="30" value="7"></div>
+    <div class="sched-row"><label>近14天场次</label><input type="number" id="a_m14" min="0" max="8" value="2"></div>
+    <div class="sched-row"><label>欧战</label>
+      <select id="a_euro"><option value="0">无/正常</option><option value="1">周中欧战</option><option value="2">欧战远征/连轴</option><option value="3">连续双赛重疲</option></select>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="params">
+<div class="row">
+  <label><input type="checkbox" id="p_split" checked> 主客场拆分</label>
+  <label>时间衰减 <input type="number" id="p_decay" step="0.01" min="0.85" max="1" value="0.96"></label>
+  <label>统一主场优势 <input type="number" id="p_home" step="0.01" min="0.95" max="1.30" value="1.10"></label>
+  <label>Dixon-Coles ρ <input type="number" id="p_rho" step="0.01" min="-0.30" max="0" value="-0.12"></label>
+  <label><input type="checkbox" id="p_sc" checked> 自洽模式</label>
+</div>
+</div>
+
+<div class="row">
+  <button onclick="run()">计算</button>
+  <button class="sec" onclick="recordPrediction()">📝 记录本场预测</button>
+  <span id="rec-msg" class="small"></span>
+</div>
+<div id="out"></div>
+</div>
+
+<div class="card">
+<details id="matchBox">
+<summary>📝 录入 / 覆盖赛果（每踢完一场就记这里，自动更新数据）</summary>
+<div style="margin-top:10px">
+  <div class="row">
+    <select id="m_lg"></select>
+    <input type="date" id="m_date">
+  </div>
+  <div class="row">
+    <select id="m_home"></select><span class="vs">VS</span><select id="m_away"></select>
+  </div>
+  <div class="row">
+    <input type="number" id="m_hg" min="0" max="15" value="0" style="width:56px;text-align:center">
+    <span>-</span>
+    <input type="number" id="m_ag" min="0" max="15" value="0" style="width:56px;text-align:center">
+    <button class="sec" onclick="saveMatchUI()">💾 保存/覆盖本场</button>
+    <button class="sec" onclick="resetMatchForm()">清空表单</button>
+    <span id="m_msg" class="small"></span>
+  </div>
+  <div class="small" style="color:var(--sub)">基础数据已含录入前的赛果。这里只记之后的新比赛；同联赛+日期+主客再次保存会覆盖；日志里可修改/删除；近6按滑动近似更新。</div>
+  <div id="m_list" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:6px">
+    <button class="sec" onclick="copyMatchLog()">复制赛果日志</button>
+    <button class="sec" onclick="restoreMatchLog()">从下方文本恢复</button>
+  </div>
+  <textarea id="m_io" style="width:100%;height:56px;font-size:11px;font-family:ui-monospace,monospace" placeholder="赛果日志 JSON"></textarea>
+</div>
+</details>
+</div>
+</div>
+
+<div class="view" id="bt">
+<div class="card">
+<h3>回测统计</h3>
+<div id="bt-warn"></div>
+<div class="stat-grid" id="bt-stats"></div>
+<div class="row">
+  <button class="sec" onclick="copyBT()">复制备份</button>
+  <button class="sec" onclick="importBT()">从下方文本恢复</button>
+  <button class="sec" onclick="exportBT()">下载 JSON</button>
+  <button class="sec" onclick="clearBT()">清空记录</button>
+</div>
+<textarea id="bt-io" placeholder="备份 JSON 会显示在这里；也可粘贴 JSON 后点“从下方文本恢复”"></textarea>
+<div class="bt-table" id="bt-table"></div>
+</div>
+</div>
+
+</div>
+
+<script>
+/* 数据格式：[队名,p,gf,ga,hp,hgf,hga,ap,agf,aga,rp,rgf,rga,mix_a,mix_d,(可选)promo] */
+const RAW = {
+"英超":{mu:1.4156,rho:-0.12,rows:[
+["阿森纳",16,28,14,8,19,7,8,9,7,6,13,9,1.236,0.618],
+["曼彻斯特城",16,32,21,9,19,12,7,13,9,6,11,8,1.413,0.927],
+["利物浦",16,23,16,9,12,8,7,11,8,6,9,6,1.016,0.706],
+["布赖顿",16,32,11,8,21,3,8,11,8,6,6,4,1.413,0.486],
+["伯恩茅斯",16,22,22,9,10,7,7,12,15,6,6,8,0.971,0.971],
+["布伦特福德",16,29,17,9,17,9,7,12,8,6,13,6,1.28,0.751],
+["利兹联",16,22,12,8,15,4,8,7,8,6,12,4,0.971,0.53],
+["托特纳姆热刺",16,17,17,8,11,8,8,6,9,6,7,6,0.751,0.751],
+["切尔西",16,30,29,9,19,15,7,11,14,6,11,13,1.325,1.28],
+["纽卡斯尔联",16,25,21,8,10,11,8,15,10,6,12,5,1.104,0.927],
+["赫尔城",16,22,16,8,12,6,8,10,10,6,11,5,0.971,0.706],
+["阿斯顿维拉",16,29,23,8,11,11,8,18,12,6,15,6,1.28,1.016],
+["埃弗顿",16,18,23,7,11,8,9,7,15,6,6,13,0.795,1.016],
+["考文垂",16,17,34,8,12,17,8,5,17,6,7,15,0.751,1.501],
+["诺丁汉森林",16,17,21,8,8,7,8,9,14,6,8,8,0.751,0.927],
+["富勒姆",16,15,23,7,8,12,9,7,11,6,5,11,0.662,1.016],
+["伊普斯维奇",16,18,35,7,8,12,9,10,23,6,3,15,0.795,1.545],
+["桑德兰",16,14,25,8,6,10,8,8,15,6,6,8,0.618,1.104],
+["曼彻斯特联",16,21,35,7,13,16,9,8,19,6,7,16,0.927,1.545],
+["水晶宫",16,22,38,7,11,17,9,11,21,6,12,14,0.971,1.678]
+]},
+"意甲":{mu:1.5563,rho:-0.15,rows:[
+["拉齐奥",16,40,15,8,17,8,8,23,7,6,16,7,1.606,0.602],
+["国际米兰",16,48,25,8,26,10,8,22,15,6,22,12,1.928,1.004],
+["AC米兰",16,32,16,8,20,9,8,12,7,6,11,4,1.285,0.643],
+["罗马",16,41,17,8,21,8,8,20,9,6,13,7,1.647,0.683],
+["科莫",16,26,14,7,12,2,9,14,12,6,8,6,1.044,0.562],
+["弗洛西诺内",16,37,32,9,25,16,7,12,16,6,13,18,0.6,1.367],
+["尤文图斯",16,27,17,8,16,6,8,11,11,6,14,7,1.084,0.683],
+["博洛尼亚",16,22,18,7,8,9,9,14,9,6,8,5,0.889,0.786],
+["亚特兰大",16,30,29,9,20,17,7,10,12,6,14,9,1.205,1.165],
+["那不勒斯",16,22,18,8,11,8,8,11,10,6,5,5,0.884,0.723],
+["都灵",16,22,25,8,10,13,8,12,12,6,8,9,0.826,1.102],
+["蒙扎",16,26,31,7,14,9,9,12,22,6,9,7,0.6,1.367],
+["卡利亚里",16,11,22,7,3,5,9,8,17,6,2,7,0.442,0.884],
+["热那亚",16,15,27,9,10,14,7,5,13,6,5,13,0.602,1.084],
+["莱切",16,15,33,8,7,20,8,8,13,6,4,12,0.603,1.183],
+["佛罗伦萨",16,21,34,8,11,17,8,10,17,6,6,11,0.827,1.239],
+["乌迪内斯",16,18,33,8,7,17,8,11,16,6,7,10,0.779,1.138],
+["萨索洛",16,22,34,8,14,17,8,8,17,6,6,8,0.843,1.294],
+["帕尔马",16,12,30,8,6,13,8,6,17,6,4,15,0.52,1.093],
+["威尼斯",16,11,28,9,8,14,7,3,14,6,5,8,0.6,1.367]
+]},
+"西甲":{mu:1.5233,rho:-0.12,rows:[
+["巴塞罗那",18,71,18,10,36,11,8,35,7,6,23,5,1.858,0.759],
+["马德里竞技",18,39,22,8,19,13,10,20,9,6,16,12,1.329,0.738],
+["皇家马德里",18,47,14,8,25,6,10,22,8,6,16,4,1.436,0.64],
+["皇家贝蒂斯",17,29,25,8,13,10,9,16,15,6,11,10,1.094,0.887],
+["塞维利亚",17,32,23,9,18,9,8,14,14,6,15,4,1.023,1.132],
+["皇家社会",18,28,37,9,12,15,9,16,22,6,7,17,1.165,1.236],
+["桑坦德竞技",17,25,40,8,15,15,9,10,25,6,10,11,0.729,1.146],
+["毕尔巴鄂竞技",17,28,18,9,14,8,8,14,10,6,13,7,0.953,0.94],
+["阿拉维斯",17,27,24,9,18,9,8,9,15,6,12,7,0.947,1.011],
+["比利亚雷亚尔",17,29,21,8,13,8,9,16,13,6,14,6,1.195,0.932],
+["西班牙人",17,19,17,8,7,8,9,12,9,6,6,3,0.758,0.852],
+["奥萨苏纳",17,17,32,9,9,7,8,8,25,6,6,10,0.766,1.114],
+["拉科鲁尼亚",17,20,27,9,10,15,8,10,12,6,5,13,0.729,1.146],
+["巴列卡诺",17,21,32,9,14,16,8,7,16,6,6,11,0.84,1.058],
+["维戈塞尔塔",17,14,21,9,10,10,8,4,11,6,4,11,0.776,0.797],
+["巴伦西亚",17,15,25,9,4,17,8,11,8,6,7,8,0.661,1.063],
+["赫塔费",17,9,26,9,9,10,8,0,16,6,1,10,0.491,0.93],
+["莱万特",17,22,31,8,18,19,9,4,12,6,6,10,0.91,1.23],
+["埃尔切",17,17,28,8,6,17,9,11,11,6,3,10,0.895,1.169],
+["马拉加",17,15,43,8,9,22,9,6,21,6,7,22,0.729,1.146]
+]},
+"德甲":{mu:1.75,rho:-0.08,rows:[
+["多特蒙德",14,23,13,7,15,7,7,8,6,6,9,7,0.985,0.666],
+["拜仁慕尼黑",14,34,13,7,24,5,7,10,8,6,7,5,1.68,0.527],
+["弗赖堡",14,30,15,8,19,9,6,11,6,6,12,5,0.979,0.732],
+["莱比锡红牛",14,38,23,7,26,5,7,12,18,6,16,12,1.379,0.765],
+["勒沃库森",14,36,20,7,21,7,7,15,13,6,18,4,1.181,0.818],
+["云达不莱梅",14,25,25,7,17,11,7,8,14,6,8,11,0.903,0.912],
+["法兰克福",14,23,29,6,10,8,8,13,21,6,10,11,0.919,1.054],
+["奥格斯堡",14,34,27,8,17,10,6,17,17,6,16,12,1.041,0.999],
+["斯图加特",14,22,25,6,11,8,8,11,17,6,8,10,0.966,0.806],
+["科隆",14,22,20,7,16,7,7,6,13,6,13,8,0.779,0.855],
+["帕德博恩",14,19,24,7,15,11,7,4,13,6,13,15,0.7,1.35],
+["美因茨",14,27,30,8,12,19,6,15,11,6,10,13,0.875,0.993],
+["埃沃斯堡",14,27,28,7,18,12,7,9,16,6,11,12,0.7,1.35],
+["汉堡",14,14,29,6,7,10,8,7,19,6,7,10,0.555,1.027],
+["霍芬海姆",14,25,25,7,14,13,7,11,12,6,11,9,0.896,0.959],
+["沙尔克04",14,11,22,7,2,5,7,9,17,6,7,13,0.7,1.35],
+["柏林联合",14,12,37,8,9,19,6,3,18,6,5,18,0.739,1.162],
+["门兴格拉德巴赫",14,19,36,6,9,13,8,10,23,6,8,14,0.702,1.152]
+]},
+"法甲":{mu:1.4603,rho:-0.14,rows:[
+["巴黎圣日耳曼",14,31,12,6,11,3,8,20,9,6,15,3,1.561,0.662],
+["马赛",14,29,18,7,16,11,7,13,7,6,11,5,1.435,0.97],
+["巴黎FC",14,21,13,7,16,5,7,5,8,6,8,4,1.126,0.801],
+["里昂",14,20,15,7,14,8,7,6,7,6,7,8,1.037,0.753],
+["摩纳哥",14,21,18,6,10,6,8,11,12,6,10,11,1.095,0.905],
+["雷恩",14,32,30,8,22,12,6,10,18,6,14,16,1.331,1.292],
+["里尔",14,16,13,7,8,5,7,8,8,6,5,7,0.958,0.658],
+["洛里昂",14,14,11,7,8,7,7,6,4,6,7,5,0.75,0.809],
+["布雷斯特",14,23,17,7,11,7,7,12,10,6,9,5,1.058,0.878],
+["朗斯",14,25,20,7,11,9,7,14,11,6,9,8,1.355,0.922],
+["尼斯",14,22,19,8,17,11,6,5,8,6,14,9,1.043,1.059],
+["图卢兹",14,20,20,7,9,10,7,11,10,6,8,9,1.056,0.978],
+["勒芒",14,17,24,6,9,10,8,8,14,6,6,8,0.679,1.303],
+["特鲁瓦",14,13,24,7,9,14,7,4,10,6,8,8,0.679,1.303],
+["斯特拉斯堡",14,21,27,6,9,9,8,12,18,6,9,9,1.218,1.231],
+["欧塞尔",14,16,29,7,6,9,7,10,20,6,4,11,0.774,1.312],
+["昂热",14,13,30,8,8,16,6,5,14,6,4,15,0.626,1.189],
+["勒阿弗尔",14,14,28,8,6,16,6,8,12,6,6,13,0.651,1.156]
+]},
+"日职联":{mu:1.3844,rho:-0.14,rows:[
+["东京FC",20,43,12,10,20,7,10,23,5,6,10,4,1.553,0.433],
+["柏太阳神",20,35,27,10,21,13,10,14,14,6,4,7,1.264,0.975],
+["町田泽维亚",20,37,15,10,16,9,10,21,6,6,7,5,1.337,0.542],
+["广岛三箭",20,44,19,9,25,6,11,19,13,6,12,9,1.589,0.686],
+["神户胜利船",19,32,21,10,19,11,9,13,10,6,11,9,1.217,0.799],
+["横滨水手",20,28,21,9,16,11,11,12,10,6,7,6,1.011,0.758],
+["川崎前锋",20,39,28,10,23,14,10,16,14,6,11,4,1.409,1.011],
+["鹿岛鹿角",20,37,33,11,20,11,9,17,22,6,8,9,1.337,1.192],
+["冈山绿雉",20,22,29,9,9,11,11,13,18,6,6,7,0.795,1.047],
+["浦和红钻",20,27,38,9,14,16,11,13,22,6,4,9,0.975,1.373],
+["名古屋鲸八",20,19,29,10,10,15,10,9,14,6,4,6,0.686,1.047],
+["京都不死鸟",19,31,30,10,21,16,9,10,14,6,14,7,1.179,1.141],
+["大阪钢巴",20,21,26,11,11,12,9,10,14,6,5,2,0.758,0.939],
+["千叶市原",20,26,32,10,13,11,10,13,21,6,10,8,0.939,1.156],
+["清水鼓动",20,18,31,10,10,14,10,8,17,6,8,8,0.65,1.12],
+["水户蜀葵",20,18,29,10,9,11,10,9,18,6,6,3,0.65,1.047],
+["大阪樱花",20,21,38,10,11,13,10,10,25,6,5,13,0.758,1.373],
+["东京绿茵",20,15,30,10,7,16,10,8,14,6,3,8,0.542,1.084],
+["长崎航海",20,21,29,10,16,14,10,5,15,6,4,7,0.758,1.047],
+["福冈黄蜂",20,17,34,11,13,16,9,4,18,6,3,9,0.614,1.228]
+]},
+"英冠":{mu:1.4223,rho:-0.16,rows:[
+["南安普顿",22,40,27,11,28,8,11,12,19,6,9,12,1.278,0.863],
+["米德尔斯堡",22,41,24,11,23,11,11,18,13,6,9,5,1.31,0.767],
+["斯托克城",22,32,25,11,17,7,11,15,18,6,7,7,1.023,0.799],
+["狼队",22,38,24,11,23,10,11,15,14,6,10,5,1.214,0.767],
+["西布罗姆维奇",22,34,20,11,17,8,11,17,12,6,9,3,1.087,0.639],
+["加的夫城",22,40,41,11,28,20,11,12,21,6,12,12,1.278,1.31],
+["雷克斯汉姆",22,26,24,11,18,10,11,8,14,6,7,4,0.831,0.767],
+["斯旺西",22,35,28,11,18,8,11,17,20,6,11,8,1.118,0.895],
+["女王公园巡游者",22,31,26,11,20,11,11,11,15,6,6,8,0.991,0.831],
+["谢菲尔德联",22,33,26,11,18,9,11,15,17,6,8,7,1.055,0.831],
+["查尔顿",22,22,31,11,14,9,11,8,22,6,8,6,0.703,0.991],
+["布莱克本",22,31,34,11,17,13,11,14,21,6,7,9,0.991,1.087],
+["西汉姆联",22,44,28,11,22,14,11,22,14,6,6,4,1.406,0.895],
+["伯明翰",22,37,26,11,24,17,11,13,9,6,9,11,1.182,0.831],
+["诺维奇",22,44,33,11,20,16,11,24,17,6,10,8,1.406,1.055],
+["沃特福德",22,22,38,11,13,14,11,9,24,6,9,11,0.703,1.214],
+["朴茨茅斯",22,23,24,11,15,16,11,8,8,6,2,5,0.735,0.767],
+["米尔沃尔",22,30,36,11,18,14,11,12,22,6,7,8,0.959,1.151],
+["博尔顿",22,34,40,11,15,20,11,19,20,6,13,10,1.087,1.278],
+["德比郡",22,20,37,11,11,16,11,9,21,6,6,5,0.639,1.182],
+["林肯城",22,22,37,11,12,19,11,10,18,6,7,10,0.703,1.182],
+["伯恩利",22,30,43,11,14,18,11,16,25,6,6,10,0.959,1.374],
+["普雷斯顿",22,22,38,11,10,18,11,12,20,6,8,7,0.703,1.214],
+["布里斯托尔城",22,20,41,11,8,22,11,12,19,6,4,15,0.639,1.31]
+]},
+"荷甲":{mu:1.8212,rho:-0.07,rows:[
+["埃因霍温",17,55,18,9,30,6,8,25,12,6,20,5,1.777,0.581],
+["海伦芬",17,34,19,9,18,9,8,16,10,6,15,6,1.098,0.614],
+["阿贾克斯",17,42,17,9,21,10,8,21,7,6,12,4,1.357,0.549],
+["特温特",16,39,17,7,14,8,9,25,9,6,20,7,1.338,0.583],
+["阿尔克马尔",17,34,22,8,14,11,9,20,11,6,14,9,1.098,0.71],
+["费耶诺德",17,45,32,8,16,13,9,29,19,6,12,20,1.453,1.033],
+["格罗宁根",17,40,39,9,21,23,8,19,16,6,14,15,1.292,1.259],
+["奈梅亨",17,28,26,9,13,17,8,15,9,6,11,7,0.904,0.84],
+["前进之鹰",17,27,37,8,17,11,9,10,26,6,4,10,0.872,1.195],
+["福图纳锡塔德",17,23,25,9,10,15,8,13,10,6,5,7,0.743,0.807],
+["乌德勒支",17,28,44,9,14,21,8,14,23,6,9,13,0.904,1.421],
+["坎布尔",17,33,37,9,17,24,8,16,13,6,10,15,1.066,1.195],
+["特尔斯达",17,23,34,9,16,21,8,7,13,6,7,11,0.743,1.098],
+["海牙",16,19,35,7,14,17,9,5,18,6,6,12,0.653,1.202],
+["兹沃勒",17,17,29,8,7,17,9,10,12,6,5,6,0.549,0.936],
+["威廉二世",17,14,45,8,6,17,9,8,28,6,4,6,0.452,1.453],
+["SBV精英",16,23,34,8,7,23,8,16,11,6,7,15,0.789,1.167],
+["鹿特丹斯巴达",16,26,40,8,10,22,8,16,18,6,9,16,0.892,1.373]
+]},
+"葡超":{mu:1.3558,rho:-0.13,rows:[
+["波尔图",15,38,12,7,18,4,8,20,8,6,17,8,1.868,0.59],
+["本菲卡",15,46,14,7,17,6,8,29,8,6,20,6,2.262,0.688],
+["里斯本竞技",14,31,15,7,15,9,7,16,6,6,13,5,1.633,0.79],
+["吉马良斯",15,15,14,8,11,6,7,4,8,6,5,5,0.738,0.688],
+["布拉加",14,19,17,6,10,7,8,9,10,6,13,8,1.001,0.895],
+["圣克拉拉",15,21,13,8,12,9,7,9,4,6,8,7,1.033,0.639],
+["吉维森特",15,15,14,8,8,8,7,7,6,6,7,7,0.738,0.688],
+["阿罗卡",15,17,13,7,10,4,8,7,9,6,5,6,0.836,0.639],
+["维塞乌",14,18,19,7,8,10,7,10,9,6,7,11,0.948,1.001],
+["葡萄牙国民",15,14,24,8,8,15,7,6,9,6,5,7,0.688,1.18],
+["艾华卡",15,21,21,8,10,10,7,11,11,6,8,8,1.033,1.033],
+["阿马多拉",15,21,26,8,10,13,7,11,13,6,8,10,1.033,1.279],
+["法马利康",15,23,25,7,10,12,8,13,13,6,9,14,1.131,1.23],
+["摩雷伦斯",15,18,27,7,9,13,8,9,14,6,7,11,0.885,1.328],
+["埃斯托里尔",15,9,23,7,5,8,8,4,15,6,5,14,0.443,1.131],
+["里奥阿维",15,13,27,8,10,23,7,3,4,6,7,11,0.639,1.328],
+["马里迪莫",15,13,28,7,6,13,8,7,15,6,5,15,0.639,1.377],
+["卡萨皮亚",15,10,25,7,2,17,8,8,8,6,5,8,0.492,1.23]
+]},
+"澳超":{mu:1.337,rho:-0.10,rows:[
+["悉尼FC",8,12,7,5,10,5,3,2,2,6,10,6,1.122,0.654],
+["西悉尼漫步者",8,15,12,4,11,10,4,4,2,6,10,10,1.403,1.122],
+["惠灵顿凤凰",8,17,8,5,8,7,3,9,1,6,13,7,1.59,0.748],
+["墨尔本城",7,7,8,3,4,2,4,3,6,6,6,5,0.748,0.855],
+["麦克阿瑟FC",8,11,8,5,7,6,3,4,2,6,8,6,1.029,0.748],
+["珀斯光荣",8,9,9,3,6,2,5,3,7,6,7,5,0.842,0.842],
+["墨尔本胜利",8,10,10,3,4,3,5,6,7,6,8,7,0.935,0.935],
+["奥克兰FC",8,13,12,4,4,3,4,9,9,6,8,6,1.216,1.122],
+["布里斯班狮吼",7,7,6,4,3,5,3,4,1,6,5,5,0.748,0.641],
+["中央海岸水手",8,9,15,4,4,6,4,5,9,6,7,11,0.842,1.403],
+["阿德莱德联",8,7,17,4,3,5,4,4,12,6,6,11,0.654,1.59],
+["纽卡斯尔喷气机",6,6,11,2,1,4,4,5,7,6,6,11,0.748,1.371]
+]}
+};
+
+/* ===== 基础数据 + 全局修复 ===== */
+const MU={};
+let DATA={};
+let BASE_SNAP='';
+
+function fixAllLeagues(){
+  for(const lg in RAW){
+    const R=RAW[lg], rows=[];
+    R.rows.forEach(a=>{
+      const promo = a.length>15 ? !!a[15] : false;
+      rows.push({
+        team:a[0], p:a[1], gf:a[2], ga:a[3],
+        h_p:a[4], h_gf:a[5], h_ga:a[6],
+        a_p:a[7], a_gf:a[8], a_ga:a[9],
+        rp:a[10], rgf:a[11], rga:a[12],
+        old_mix_a:a[13], old_mix_d:a[14],
+        last_a:null,last_d:null,
+        promo
+      });
+    });
+    DATA[lg]={mu:R.mu,rho:R.rho,muH:0,muA:0,rows};
+  }
+  recomputeAll(true);
+  BASE_SNAP=JSON.stringify(DATA);
+}
+function recomputeAll(initLast){
+  for(const lg in DATA){
+    const D=DATA[lg], rows=D.rows;
+    let hp=0,hgf=0,hga=0,ap=0,agf=0,aga=0,sp=0,sgf=0,sga=0;
+    rows.forEach(r=>{
+      hp+=r.h_p||0;hgf+=r.h_gf||0;hga+=r.h_ga||0;
+      ap+=r.a_p||0;agf+=r.a_gf||0;aga+=r.a_ga||0;
+      sp+=r.p||0;sgf+=r.gf||0;sga+=r.ga||0;
+    });
+    D.muH=hp>0?hgf/hp:D.mu;
+    D.muA=ap>0?agf/ap:D.mu;
+    D.mu=sp>0?(sgf+sga)/sp:D.mu;
+    MU[lg]=D.mu;
+    const mu=D.mu,muH=D.muH,muA=D.muA;
+    const sh=(x,n)=>Math.abs(x-1)>0.6?(x*n+8)/(n+8):x;
+    rows.forEach(r=>{
+      const rawA=(r.gf/r.p)/mu, rawD=(r.ga/r.p)/mu;
+      const att_s=sh(rawA,r.p), def_s=sh(rawD,r.p);
+      if(initLast){
+        let la=(r.old_mix_a-0.6*att_s)/0.4;
+        let ld=(r.old_mix_d-0.6*def_s)/0.4;
+        if(!isFinite(la)||la<=0)la=att_s;
+        if(!isFinite(ld)||ld<=0)ld=def_s;
+        r.last_a=Math.max(0.25,Math.min(2.5,la));
+        r.last_d=Math.max(0.25,Math.min(2.5,ld));
+      }
+      r.att_s=att_s; r.def_s=def_s;
+      r.mix_a=0.85*att_s+0.15*r.last_a;
+      r.mix_d=0.85*def_s+0.15*r.last_d;
+      if(r.h_p>0){
+        r.h_att=sh((r.h_gf/r.h_p)/muH,r.h_p);
+        r.h_def=sh((r.h_ga/r.h_p)/muA,r.h_p);
+      }
+      if(r.a_p>0){
+        r.a_att=sh((r.a_gf/r.a_p)/muA,r.a_p);
+        r.a_def=sh((r.a_ga/r.a_p)/muH,r.a_p);
+      }
+    });
+    D.realSplit=true;
+  }
+}
+fixAllLeagues();
+
+/* ===== 回测存储 ===== */
+const BT_KEY='football_model_backtest_v1';
+let btMem=[];
+let lsOK=false;
+(function(){
+  try{localStorage.setItem('__t','1');const v=localStorage.getItem('__t');localStorage.removeItem('__t');if(v==='1'){
+    lsOK=true;const raw=localStorage.getItem(BT_KEY);if(raw){const p=JSON.parse(raw);if(Array.isArray(p))btMem=p;}
+  }}catch(e){lsOK=false;}
+  if(!lsOK){try{const raw=sessionStorage.getItem(BT_KEY);if(raw){const p=JSON.parse(raw);if(Array.isArray(p))btMem=p;}}catch(e){}}
+})();
+function getBT(){return btMem;}
+function saveBT(a){btMem=Array.isArray(a)?a:[];if(lsOK){try{localStorage.setItem(BT_KEY,JSON.stringify(btMem));}catch(e){lsOK=false;}}try{sessionStorage.setItem(BT_KEY,JSON.stringify(btMem));}catch(e){}}
+
+/* ===== 计算引擎 ===== */
+const LIMS=[1.817,2.884,3.915,4.932,5.944];
+const N0=8,LAST_BASE=0.15,RECENT_W=0.30;
+let T={},lastPredict=null;
+
+function poisson(l,k){let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p;}
+function dcTau(i,j,lh,la,rho){
+  if(i===0&&j===0)return Math.max(0,1-lh*la*rho);
+  if(i===0&&j===1)return Math.max(0,1+lh*rho);
+  if(i===1&&j===0)return Math.max(0,1+la*rho);
+  if(i===1&&j===1)return Math.max(0,1-rho);
+  return 1;
+}
+function calcInjuryAdj(c){
+  if(!c)return null;
+  const eff=a=>(a[0]||0)+(a[1]||0)*0.5;
+  const f=eff(c.f),m=eff(c.m),d=eff(c.d),r=eff(c.r);
+  const attLoss=0.10*f+0.06*m+0.02*r;
+  const defLoss=0.03*m+0.05*d+0.02*r;
+  if(attLoss===0&&defLoss===0)return null;
+  return {att:Math.max(0.75,1-attLoss),def:Math.min(1.30,1+defLoss),attLoss,defLoss};
+}
+function schedAdj(rest,m14,euro){
+  let att=1,def=1,notes=[];
+  if(rest<=3){att*=0.94;def*=1.06;notes.push('休≤3天');}
+  else if(rest===4){att*=0.97;def*=1.03;notes.push('休4天');}
+  else if(rest>=8&&rest<=12){att*=1.01;def*=0.99;notes.push('休整充分');}
+  else if(rest>12){att*=0.99;def*=1.01;notes.push('久疏战阵');}
+  if(m14<=1){att*=1.01;def*=0.99;notes.push('赛程宽松');}
+  else if(m14===4){att*=0.96;def*=1.04;notes.push('赛程密集');}
+  else if(m14>=5){att*=0.92;def*=1.07;notes.push('极密赛程');}
+  if(euro===1){att*=0.95;def*=1.04;notes.push('周中欧战');}
+  else if(euro===2){att*=0.91;def*=1.07;notes.push('欧战远征/连轴');}
+  else if(euro===3){att*=0.88;def*=1.10;notes.push('连续双赛重疲');}
+  return {att:Math.max(0.75,att),def:Math.min(1.30,def),notes:notes.join('·')||'正常'};
+}
+function shrinkNum(x,p){return Math.abs(x-1)>0.6?(x*p+N0)/(p+N0):x;}
+function splitStats(raw,mixA,mixD){
+  if(raw.h_att!=null&&raw.h_def!=null&&raw.a_att!=null&&raw.a_def!=null){
+    return {h_att:Math.max(0.05,raw.h_att),h_def:Math.max(0.05,raw.h_def),a_att:Math.max(0.05,raw.a_att),a_def:Math.max(0.05,raw.a_def),real:true};
+  }
+  const power=mixA/Math.max(0.2,mixD);
+  const edge=Math.max(-0.03,Math.min(0.03,(power-1)*0.03));
+  return {h_att:mixA*(1.08+edge),a_att:mixA*(0.92-edge*0.4),h_def:mixD*(0.92-edge*0.3),a_def:mixD*(1.08+edge*0.4),real:false};
+}
+function buildT(){
+  const sc=document.getElementById('p_sc').checked;
+  T={};
+  for(const lg in DATA){
+    T[lg]={};
+    const mu=DATA[lg].mu;
+    (DATA[lg].rows||[]).forEach(r=>{
+      const promo=!!r.promo;
+      let att_s=r.att_s,def_s=r.def_s;
+      if(!promo && sc && r.gf!=null && r.p>0){
+        att_s=shrinkNum(r.gf/r.p/mu,r.p);
+        def_s=shrinkNum(r.ga/r.p/mu,r.p);
+      }
+      const lastA=r.last_a!=null?r.last_a:att_s;
+      const lastD=r.last_d!=null?r.last_d:def_s;
+      let currA=att_s,currD=def_s,hasRecent=false,rAtt=null,rDef=null;
+      if(r.rgf!=null&&r.rp>0){
+        hasRecent=true;
+        rAtt=Math.max(0.2,Math.min(2.5,(r.rgf/r.rp)/mu));
+        rDef=Math.max(0.2,Math.min(2.5,(r.rga/r.rp)/mu));
+        currA=(1-RECENT_W)*att_s+RECENT_W*rAtt;
+        currD=(1-RECENT_W)*def_s+RECENT_W*rDef;
+      }
+      T[lg][r.team]={rawCurrA:att_s,rawCurrD:def_s,currA,currD,lastA,lastD,pa:r.p,p:promo,hasRecent,rAtt,rDef,h_att:r.h_att,h_def:r.h_def,a_att:r.a_att,a_def:r.a_def};
+    });
+  }
+}
+function predict(lg,home,away,injH,injA){
+  if(!home||!away||home===away)return null;
+  const mu=MU[lg],H=T[lg][home],A=T[lg][away];
+  if(!H||!A)return null;
+  const split=document.getElementById('p_split').checked;
+  const decay=Math.max(0.8,Math.min(1,parseFloat(document.getElementById('p_decay').value)||0.96));
+  const homeAdv=parseFloat(document.getElementById('p_home').value)||1.10;
+  const rhoRaw=parseFloat(document.getElementById('p_rho').value);
+  const rho=isNaN(rhoRaw)?(DATA[lg].rho||-0.13):rhoRaw;
+
+  const calcTarget=t=>{
+    const wLast=t.p?0:LAST_BASE*Math.pow(decay,Math.max(0,t.pa||0));
+    const mixA=(1-wLast)*t.currA+wLast*t.lastA;
+    const mixD=(1-wLast)*t.currD+wLast*t.lastD;
+    const ratioA=t.rawCurrA>0?Math.max(0.75,Math.min(1.25,mixA/t.rawCurrA)):1;
+    const ratioD=t.rawCurrD>0?Math.max(0.75,Math.min(1.25,mixD/t.rawCurrD)):1;
+    return {mixA,mixD,ratioA,ratioD,wLast};
+  };
+  const tH=calcTarget(H),tA=calcTarget(A);
+  const Hd={att:tH.mixA,def:tH.mixD,wCurr:1-tH.wLast,wLast:tH.wLast};
+  const Ad={att:tA.mixA,def:tA.mixD,wCurr:1-tA.wLast,wLast:tA.wLast};
+
+  let baseLh,baseLa,splitH=null,splitA=null,realSplit=false;
+  if(split){
+    splitH=splitStats(H,Hd.att,Hd.def);
+    splitA=splitStats(A,Ad.att,Ad.def);
+    if(splitH.real&&splitA.real){
+      realSplit=true;
+      const muH=DATA[lg].muH||mu,muA=DATA[lg].muA||mu;
+      baseLh=muH*(splitH.h_att*tH.ratioA)*(splitA.a_def*tA.ratioD);
+      baseLa=muA*(splitA.a_att*tA.ratioA)*(splitH.h_def*tH.ratioD);
+    }else{
+      baseLh=mu*splitH.h_att*splitA.a_def;
+      baseLa=mu*splitA.a_att*splitH.h_def;
+    }
+  }else{
+    baseLh=mu*Hd.att*Ad.def*homeAdv;
+    baseLa=mu*Ad.att*Hd.def/homeAdv;
+  }
+  let lh=baseLh,la=baseLa;
+
+  const adjH=calcInjuryAdj(injH),adjA=calcInjuryAdj(injA);
+  if(adjH){lh*=adjH.att;la*=adjH.def;}
+  if(adjA){la*=adjA.att;lh*=adjA.def;}
+
+  const restH=parseInt(document.getElementById('h_rest').value)||7;
+  const restA=parseInt(document.getElementById('a_rest').value)||7;
+  const m14H=parseInt(document.getElementById('h_m14').value)||2;
+  const m14A=parseInt(document.getElementById('a_m14').value)||2;
+  const euroH=parseInt(document.getElementById('h_euro').value)||0;
+  const euroA=parseInt(document.getElementById('a_euro').value)||0;
+  const schedH=schedAdj(restH,m14H,euroH);
+  const schedA=schedAdj(restA,m14A,euroA);
+  lh*=schedH.att*schedA.def;
+  la*=schedA.att*schedH.def;
+
+  lh=Math.max(baseLh*0.75,Math.min(baseLh*1.25,lh));
+  la=Math.max(baseLa*0.75,Math.min(baseLa*1.25,la));
+
+  let w=0,d=0,a=0;
+  const goalDist=new Array(8).fill(0);
+  const drawScores=new Array(6).fill(0); // 0-0,1-1,2-2,3-3,4-4,5-5
+  for(let i=0;i<12;i++)for(let j=0;j<12;j++){
+    let p=poisson(lh,i)*poisson(la,j);
+    if(i<=1&&j<=1)p*=dcTau(i,j,lh,la,rho);
+    p=Math.max(0,p);
+    if(i>j)w+=p;
+    else if(i===j){d+=p;if(i<=5)drawScores[i]+=p;}
+    else a+=p;
+    const tg=i+j;
+    if(tg<=7)goalDist[tg]+=p;
+  }
+  const s=w+d+a||1;w/=s;d/=s;a/=s;
+  for(let k=0;k<8;k++)goalDist[k]=(goalDist[k]/s)*100;
+  for(let k=0;k<6;k++)drawScores[k]=(drawScores[k]/s)*100;
+
+  const tot=lh+la,near=Math.min(...LIMS.map(x=>Math.abs(tot-x)));
+  const best=Math.max(w,d,a);
+  const dirn=best===w?'主':(best===a?'客':'平');
+
+  /* ===== 平局信号 ===== */
+  const dPct=d*100,bestPct=best*100;
+  const drawGap=bestPct-dPct;
+  let drawLevel,drawLabel;
+  if(dPct>=30||drawGap<=2){drawLevel='strong';drawLabel='强平局信号';}
+  else if(dPct>=27.5||drawGap<=5){drawLevel='mid';drawLabel='中等平局信号';}
+  else{drawLevel='weak';drawLabel='无平局信号';}
+  const doublePick=w>=a?'平+主':'平+客';
+  const doubleCover=(d+Math.max(w,a))*100;
+
+  return {mu,lh,la,baseLh,baseLa,tot,near,w:w*100,d:d*100,a:a*100,dirn,best:best*100,adjH,adjA,schedH,schedA,split,decay,homeAdv,rho,
+    wCurrH:Hd.wCurr,wLastH:Hd.wLast,wCurrA:Ad.wCurr,wLastA:Ad.wLast,
+    restH,restA,m14H,m14A,euroH,euroA,realSplit,
+    hasRecentH:H.hasRecent,hasRecentA:A.hasRecent,
+    ratioAH:tH.ratioA,ratioDH:tH.ratioD,ratioAA:tA.ratioA,ratioDA:tA.ratioD,goalDist,
+    drawScores,drawGap,drawLevel,drawLabel,doublePick,doubleCover};
+}
+function fmt(r){
+  if(!r)return '<span class="tag no">数据缺失</span>';
+  const col=v=>`<div class="kv"><span>${v.n}</span><span><b>${v.p}%</b><div class="bar"><i style="width:${v.p}%;background:${v.c}"></i></div></span></div>`;
+  const zn=r.near>=0.13?'<span class="tag ok">有效</span>':'<span class="tag warn">贴线'+r.near.toFixed(3)+'</span>';
+  const lhStr=Math.abs(r.lh-r.baseLh)>0.005?`${r.baseLh.toFixed(2)}→${r.lh.toFixed(2)}`:r.lh.toFixed(2);
+  const laStr=Math.abs(r.la-r.baseLa)>0.005?`${r.baseLa.toFixed(2)}→${r.la.toFixed(2)}`:r.la.toFixed(2);
+  const injLine=(r.adjH||r.adjA)?`<div class="kv"><span>伤停修正</span><span class="mono" style="font-size:11px">${r.adjH?`主 攻×${r.adjH.att.toFixed(2)} 防×${r.adjH.def.toFixed(2)}`:'主 无'}${r.adjA?` · 客 攻×${r.adjA.att.toFixed(2)} 防×${r.adjA.def.toFixed(2)}`:' · 客 无'}</span></div>`:'';
+  const envLine=`<div class="kv"><span>赛程/欧战</span><span class="mono" style="font-size:11px">主 ${r.schedH.notes}(攻×${r.schedH.att.toFixed(2)} 防×${r.schedH.def.toFixed(2)}) · 客 ${r.schedA.notes}(攻×${r.schedA.att.toFixed(2)} 防×${r.schedA.def.toFixed(2)})</span></div>`;
+  const timeLine=`<div class="kv"><span>时间衰减</span><span class="small">本季权重 主${(r.wCurrH*100).toFixed(0)}%/客${(r.wCurrA*100).toFixed(0)}% · 上季基准15%</span></div>`;
+  const modeLine=`<div class="kv"><span>主客模式</span><span class="small">${r.split?(r.realSplit?'真实主客场':'主客场拆分(估算)'):'统一主场优势 ×'+r.homeAdv.toFixed(2)} · ρ=${r.rho.toFixed(2)}</span></div>`;
+  const recentLine=`<div class="kv"><span>近6状态</span><span class="small">${r.hasRecentH?'主 已含30%近6':'主 未补'} · ${r.hasRecentA?'客 已含30%近6':'客 未补'} · 修正比 主攻×${r.ratioAH.toFixed(2)}/防×${r.ratioDH.toFixed(2)} 客攻×${r.ratioAA.toFixed(2)}/防×${r.ratioDA.toFixed(2)}</span></div>`;
+  let goalGrid='<div class="goal-grid">';
+  for(let k=0;k<=7;k++)goalGrid+=`<div class="goal-cell"><div class="g">${(r.goalDist[k]||0).toFixed(1)}%</div><div class="k">${k}球</div></div>`;
+  goalGrid+='</div>';
+
+  /* ===== 平局提示区块 ===== */
+  const lvl=r.drawLevel||'weak';
+  const dH_bg=lvl==='strong'?'rgba(255,93,93,.10)':(lvl==='mid'?'rgba(255,181,71,.08)':'#121726');
+  const dH_bd=lvl==='strong'?'rgba(255,93,93,.45)':(lvl==='mid'?'rgba(255,181,71,.35)':'var(--line)');
+  const dH_tag=lvl==='strong'?'no':(lvl==='mid'?'warn':'');
+  const dH_gap=r.drawGap<=0.01?'平局即最强':`低于最强 ${r.drawGap.toFixed(1)}pt`;
+  const sc=r.drawScores||[0,0,0,0,0,0];
+  const drawHint=`<div style="margin:8px 0;padding:10px;border-radius:10px;background:${dH_bg};border:1px solid ${dH_bd}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="font-size:12px;color:var(--sub);font-weight:700">平局分析</span>
+      <span class="tag ${dH_tag}">${r.drawLabel||'无平局信号'}</span>
+    </div>
+    <div class="kv" style="border:none;padding:3px 0"><span>平局概率</span><span><b>${r.d.toFixed(1)}%</b> <span class="small">· ${dH_gap}</span></span></div>
+    <div class="kv" style="border:none;padding:3px 0"><span>平局比分</span><span class="mono" style="font-size:11px">0-0 ${sc[0].toFixed(1)}% · 1-1 ${sc[1].toFixed(1)}% · 2-2 ${sc[2].toFixed(1)}%</span></div>
+    <div class="kv" style="border:none;padding:3px 0"><span>双选参考</span><span>${r.doublePick||'—'} <b>${(r.doubleCover||0).toFixed(1)}%</b></span></div>
+  </div>`;
+
+  return `<div class="res">
+   <div style="font-size:13px;color:var(--sub)">μ=${r.mu} · λ主 ${lhStr} / λ客 ${laStr} · λ总 ${r.tot.toFixed(2)}</div>
+   ${modeLine}${timeLine}${recentLine}${injLine}${envLine}
+   <div style="margin:8px 0"><span class="small">最强方向 <b>${r.dirn} ${r.best.toFixed(1)}%</b></span></div>
+   ${drawHint}
+   ${col({n:'主胜',p:r.w.toFixed(1),c:'#25c26e'})}
+   ${col({n:'平局',p:r.d.toFixed(1),c:'#ffb547'})}
+   ${col({n:'客胜',p:r.a.toFixed(1),c:'#ff5d5d'})}
+   <div class="kv" style="display:block;margin-top:10px">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><span>预期总进球</span><b>${r.tot.toFixed(2)}</b></div>
+     <div class="small" style="margin-bottom:2px">总进球 0～7 球概率</div>
+     ${goalGrid}
+   </div>
+   <div class="kv" style="margin-top:6px"><span>区间提示</span><span>${zn} <span class="small">距临界${r.near.toFixed(3)}</span></span></div>
+  </div>`;
+}
+function readInj(p){
+  const g=id=>parseInt(document.getElementById(p+id).value)||0;
+  return {f:[g('_f_out'),g('_f_dub')],m:[g('_m_out'),g('_m_dub')],d:[g('_d_out'),g('_d_dub')],r:[g('_r_out'),g('_r_dub')]};
+}
+const lgSel=document.getElementById('lg'),homeSel=document.getElementById('home'),awaySel=document.getElementById('away');
+function run(){
+  const lg=lgSel.value,h=homeSel.value,a=awaySel.value;
+  if(h===a){lastPredict=null;document.getElementById('out').innerHTML='<span class="tag no">主客队不能相同</span>';return;}
+  lastPredict=predict(lg,h,a,readInj('h'),readInj('a'));
+  document.getElementById('out').innerHTML=fmt(lastPredict);
+  document.getElementById('rec-msg').textContent='';
+}
+function updateInjLabels(){
+  document.getElementById('injHomeLabel').textContent='主队：'+(homeSel.value||'—');
+  document.getElementById('injAwayLabel').textContent='客队：'+(awaySel.value||'—');
+}
+function fillLg(){
+  const cur=lgSel.value;lgSel.innerHTML='';
+  for(const lg in T){const o=document.createElement('option');o.value=lg;o.textContent=lg;lgSel.appendChild(o);}
+  if(cur&&T[cur])lgSel.value=cur;
+}
+function syncLeagueRho(){
+  const lg=lgSel.value,r=DATA[lg]&&DATA[lg].rho;
+  if(r!=null)document.getElementById('p_rho').value=r;
+}
+function fillTeams(keepRho){
+  const lg=lgSel.value,prevH=homeSel.value,prevA=awaySel.value,teams=Object.keys(T[lg]||{});
+  homeSel.innerHTML='';awaySel.innerHTML='';
+  teams.forEach(t=>{
+    const o=document.createElement('option');o.value=t;o.textContent=t+(T[lg][t].p?'（升班马）':'');homeSel.appendChild(o);
+    const o2=document.createElement('option');o2.value=t;o2.textContent=t+(T[lg][t].p?'（升班马）':'');awaySel.appendChild(o2);
+  });
+  let hi=teams.indexOf(prevH);if(hi<0)hi=0;
+  let ai=teams.indexOf(prevA);if(ai<0)ai=teams.length>1?1:0;
+  homeSel.selectedIndex=hi;awaySel.selectedIndex=ai;
+  if(teams.length>1&&homeSel.value===awaySel.value)awaySel.selectedIndex=hi===0?1:0;
+  if(!keepRho)syncLeagueRho();
+  updateInjLabels();lastPredict=null;document.getElementById('out').innerHTML='';
+}
+function ensureDifferent(changed){
+  const teams=Object.keys(T[lgSel.value]||{});
+  if(homeSel.value===awaySel.value){
+    const other=teams.find(t=>t!==homeSel.value);
+    if(other){if(changed==='home')awaySel.value=other;else homeSel.value=other;}
+  }
+  updateInjLabels();lastPredict=null;document.getElementById('out').innerHTML='';
+}
+function rebuild(){buildT();fillLg();fillTeams(true);renderBT();}
+
+function syncSplitUI(){
+  const split=document.getElementById('p_split').checked;
+  const el=document.getElementById('p_home');
+  el.disabled=split;
+  el.title=split?'主客场拆分模式已启用，此项不生效':'统一主场优势，仅拆分关闭时生效';
+}
+syncSplitUI();
+
+lgSel.onchange=()=>fillTeams();
+homeSel.onchange=()=>ensureDifferent('home');
+awaySel.onchange=()=>ensureDifferent('away');
+document.getElementById('p_sc').onchange=rebuild;
+
+document.getElementById('calc').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='p_sc')return;
+  if(t.closest('.inj-wrap,.sched-wrap,.params')){
+    lastPredict=null;
+    document.getElementById('out').innerHTML='';
+    document.getElementById('rec-msg').textContent='';
+  }
+  if(t.id==='p_split')syncSplitUI();
+});
+
+/* ===== 回测 ===== */
+function recordPrediction(){
+  const lg=lgSel.value,h=homeSel.value,a=awaySel.value;
+  if(h===a){document.getElementById('rec-msg').textContent='主客队不能相同';return;}
+  if(!lastPredict){document.getElementById('rec-msg').textContent='请先点“计算”';return;}
+  const rec={id:String(Date.now())+'_'+Math.random().toString(36).slice(2,7),time:new Date().toISOString(),lg,home:h,away:a,
+    probs:{w:lastPredict.w,d:lastPredict.d,a:lastPredict.a},lh:lastPredict.lh,la:lastPredict.la,
+    dir:lastPredict.dirn,best:lastPredict.best,result:null,
+    meta:{split:lastPredict.split,decay:lastPredict.decay,homeAdv:lastPredict.homeAdv,rho:lastPredict.rho,restH:lastPredict.restH,restA:lastPredict.restA,m14H:lastPredict.m14H,m14A:lastPredict.m14A,euroH:lastPredict.euroH,euroA:lastPredict.euroA}};
+  const arr=getBT();arr.push(rec);saveBT(arr);renderBT();
+  document.getElementById('rec-msg').textContent=`已记录 ${arr.length} 条`+(lsOK?'':'（未持久化，请复制备份）');
+}
+function setResult(id,val){const arr=getBT();const r=arr.find(x=>String(x.id)===String(id));if(r){r.result=val||null;saveBT(arr);renderBT();}}
+function clearBT(){if(!confirm('确定清空全部记录？'))return;saveBT([]);document.getElementById('bt-io').value='';renderBT();}
+function copyBT(){const txt=JSON.stringify(getBT(),null,2);const ta=document.getElementById('bt-io');ta.value=txt;ta.focus();ta.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{});}
+function importBT(){const txt=document.getElementById('bt-io').value.trim();if(!txt){alert('请先粘贴备份 JSON');return;}try{const arr=JSON.parse(txt);if(!Array.isArray(arr))throw new Error('不是数组');saveBT(arr);renderBT();alert('已恢复 '+arr.length+' 条');}catch(e){alert('JSON 格式错误：'+e.message);}}
+function exportBT(){const arr=getBT();const blob=new Blob([JSON.stringify(arr,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='backtest_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);}
+function calcStats(arr){
+  const settled=arr.filter(r=>r.result),total=arr.length,nSettled=settled.length;
+  const nHit=settled.filter(r=>r.dir===r.result).length;
+  return {total,nSettled,nHit,hitRate:nSettled>0?nHit/nSettled:0};
+}
+function renderBT(){
+  const arr=getBT(),st=calcStats(arr);
+  document.getElementById('bt-warn').innerHTML=lsOK?'':'<p class="small" style="color:var(--warn);margin-bottom:8px">⚠ 当前打开方式禁用了 localStorage，记录仅在本次会话有效。请用“复制备份”保存文本。</p>';
+  document.getElementById('bt-stats').innerHTML=`
+    <div class="stat"><div class="v">${st.total}</div><div class="k">总记录</div></div>
+    <div class="stat"><div class="v">${st.nSettled}</div><div class="k">已结算</div></div>
+    <div class="stat"><div class="v">${st.nHit}</div><div class="k">命中场次</div></div>
+    <div class="stat"><div class="v" style="color:${st.hitRate>=0.5?'var(--ok)':'var(--no)'}">${(st.hitRate*100).toFixed(1)}%</div><div class="k">方向命中率</div></div>`;
+  let h='<table><tr><th>时间</th><th>对阵</th><th>方向</th><th>概率</th><th>实际</th></tr>';
+  arr.slice().reverse().forEach(r=>{
+    const t=(r.time||'').slice(5,16).replace('T',' ');
+    h+=`<tr><td class="small">${t}</td><td>${r.home} vs ${r.away}</td><td>${r.dir}</td><td>${(r.best||0).toFixed(1)}%</td>
+      <td><select onchange="setResult('${r.id}',this.value)"><option value="">—</option>
+      <option value="主" ${r.result==='主'?'selected':''}>主胜</option>
+      <option value="平" ${r.result==='平'?'selected':''}>平局</option>
+      <option value="客" ${r.result==='客'?'selected':''}>客胜</option></select></td></tr>`;
+  });
+  h+='</table>';
+  document.getElementById('bt-table').innerHTML=arr.length?h:'<p class="small">暂无记录。在预测器计算后点击“记录本场预测”。</p>';
+}
+
+/* ===== 逐场赛果录入/覆盖 ===== */
+const MKEY='football_match_log_v1';
+let mMem=[];
+function loadMLog(){
+  if(mMem.length)return mMem;
+  try{const raw=localStorage.getItem(MKEY);if(raw){const a=JSON.parse(raw);if(Array.isArray(a))mMem=a;}}catch(e){}
+  if(!mMem.length){try{const raw=sessionStorage.getItem(MKEY);if(raw){const a=JSON.parse(raw);if(Array.isArray(a))mMem=a;}}catch(e){}}
+  return mMem;
+}
+function saveMLog(){try{localStorage.setItem(MKEY,JSON.stringify(mMem));}catch(e){}try{sessionStorage.setItem(MKEY,JSON.stringify(mMem));}catch(e){}}
+function resetDataToBase(){
+  DATA=JSON.parse(BASE_SNAP);
+}
+function applyMatch(m){
+  const D=DATA[m.lg];if(!D)return;
+  const H=D.rows.find(r=>r.team===m.home),A=D.rows.find(r=>r.team===m.away);
+  if(!H||!A)return;
+  const hg=+m.hg||0,ag=+m.ag||0;
+  H.p++;H.gf+=hg;H.ga+=ag;H.h_p++;H.h_gf+=hg;H.h_ga+=ag;
+  A.p++;A.gf+=ag;A.ga+=hg;A.a_p++;A.a_gf+=ag;A.a_ga+=hg;
+  if(H.rp!=null){H.rgf=H.rgf*5/6+hg;H.rga=H.rga*5/6+ag;}
+  if(A.rp!=null){A.rgf=A.rgf*5/6+ag;A.rga=A.rga*5/6+hg;}
+}
+function replayMatches(){
+  resetDataToBase();
+  loadMLog().slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).forEach(applyMatch);
+  recomputeAll(false);
+  rebuild();
+}
+function mFillLg(){
+  const s=document.getElementById('m_lg');s.innerHTML='';
+  for(const lg in DATA){const o=document.createElement('option');o.value=lg;o.textContent=lg;s.appendChild(o);}
+  mFillTeams();
+}
+function mFillTeams(){
+  const lg=document.getElementById('m_lg').value;
+  const teams=Object.keys((T&&T[lg])||{});
+  const h=document.getElementById('m_home'),a=document.getElementById('m_away');h.innerHTML='';a.innerHTML='';
+  teams.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;h.appendChild(o);const o2=document.createElement('option');o2.value=t;o2.textContent=t;a.appendChild(o2);});
+  if(teams.length>1)a.selectedIndex=1;
+}
+function mToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function renderMList(){
+  const log=loadMLog().slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const box=document.getElementById('m_list');
+  if(!log.length){box.innerHTML='<div class="small">暂无录入记录</div>';return;}
+  box.innerHTML=log.map(m=>`<div class="kv" style="font-size:12px;gap:6px;align-items:center">
+    <span class="small">${m.date||''}</span><span>${m.lg}</span>
+    <span>${m.home} <b>${m.hg}-${m.ag}</b> ${m.away}</span>
+    <span><button class="sec" style="padding:2px 6px;font-size:11px" onclick="mEdit('${m.id}')">改</button>
+    <button class="sec" style="padding:2px 6px;font-size:11px" onclick="mDel('${m.id}')">删</button></span></div>`).join('');
+}
+function saveMatchUI(){
+  const lg=document.getElementById('m_lg').value,date=document.getElementById('m_date').value||mToday();
+  const home=document.getElementById('m_home').value,away=document.getElementById('m_away').value;
+  const hg=parseInt(document.getElementById('m_hg').value),ag=parseInt(document.getElementById('m_ag').value);
+  if(!lg||!home||!away||home===away||isNaN(hg)||isNaN(ag)){document.getElementById('m_msg').textContent='请检查主客队/比分';return;}
+  const log=loadMLog();
+  const same=log.find(x=>x.lg===lg&&x.date===date&&x.home===home&&x.away===away);
+  if(same){same.hg=hg;same.ag=ag;}else{log.push({id:String(Date.now())+'_'+Math.random().toString(36).slice(2,7),lg,date,home,away,hg,ag});}
+  mMem=log;saveMLog();replayMatches();renderMList();
+  document.getElementById('m_msg').textContent=same?'已覆盖并重算':'已新增并重算';
+}
+function resetMatchForm(){document.getElementById('m_hg').value=0;document.getElementById('m_ag').value=0;document.getElementById('m_date').value=mToday();document.getElementById('m_msg').textContent='';}
+function mEdit(id){const m=loadMLog().find(x=>String(x.id)===String(id));if(!m)return;document.getElementById('m_lg').value=m.lg;mFillTeams();document.getElementById('m_home').value=m.home;document.getElementById('m_away').value=m.away;document.getElementById('m_date').value=m.date||mToday();document.getElementById('m_hg').value=m.hg;document.getElementById('m_ag').value=m.ag;document.getElementById('m_msg').textContent='已载入，修改后保存即覆盖';}
+function mDel(id){if(!confirm('删除这条赛果？'))return;mMem=loadMLog().filter(x=>String(x.id)!==String(id));saveMLog();replayMatches();renderMList();document.getElementById('m_msg').textContent='已删除并重算';}
+function copyMatchLog(){const txt=JSON.stringify(loadMLog(),null,2);const ta=document.getElementById('m_io');ta.value=txt;ta.select();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).catch(()=>{});}
+function restoreMatchLog(){const txt=document.getElementById('m_io').value.trim();if(!txt){alert('请先粘贴日志 JSON');return;}try{const arr=JSON.parse(txt);if(!Array.isArray(arr))throw new Error('不是数组');mMem=arr;saveMLog();replayMatches();renderMList();document.getElementById('m_msg').textContent='已恢复 '+arr.length+' 条并重算';}catch(e){alert('JSON 错误：'+e.message);}}
+
+/* ===== 初始化 ===== */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');document.getElementById(t.dataset.v).classList.add('on');
+  if(t.dataset.v==='bt')renderBT();
+});
+document.getElementById('m_lg').onchange=mFillTeams;
+document.getElementById('m_date').value=mToday();
+mFillLg();
+replayMatches();
+mFillTeams();
+renderMList();
+renderBT();
+</script>
+</body>
+</html>
